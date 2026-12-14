@@ -1,6 +1,6 @@
 {
-  "name": "Ernährungstagebuch",
-  "short_name": "Ernährung",
+  "name": "MacroLog",
+  "short_name": "MacroLog",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
