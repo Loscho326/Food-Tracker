@@ -98,6 +98,9 @@ const fmt=(k,v)=>k==='sa'?f1(v):String(r0(v));
 let tab='today',day=iso(new Date()),pend=null,A={},hv={mode:'week',off:0,m:'kcal'};
 
 function go(t){tab=t;pend=null;render()}
+function dayLabel(d){
+  const rel=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};
+  return day===rel(0)?'Heute':day===rel(-1)?'Gestern':day===rel(1)?'Morgen':d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}
 function shift(n){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);day=iso(d);render()}
 function bar(n,v,g,u,c,warn){return `<div class="bar"><div class="row"><span>${n}</span><span class="mut">${r0(v)} / ${r0(g)} ${u}</span></div><div class="track"><i style="width:${Math.min(100,g?v/g*100:0)}%;background:${warn&&v>g?'var(--red)':c}"></i></div></div>`}
 
@@ -105,7 +108,7 @@ function bar(n,v,g,u,c,warn){return `<div class="bar"><div class="row"><span>${n
 function viewToday(){
   const es=S.entries.filter(e=>e.date===day),t=k=>es.reduce((a,e)=>a+(e[k]||0),0),G=S.goals,w=S.water[day]||0;
   const d=new Date(day+'T12:00:00');
-  let h=`<div class="nav"><button onclick="shift(-1)">‹</button><h1>${d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</h1><button onclick="shift(1)">›</button></div>`;
+  let h=`<div class="nav"><button onclick="shift(-1)">‹</button><h1>${dayLabel(d)}</h1><button onclick="shift(1)">›</button></div>`;
   h+=backupBanner();
   h+=`<div class="card">${bar('Kalorien',t('kcal'),G.kcal,'kcal','var(--acc)',1)}${bar('Eiweiß',t('p'),G.p,'g','var(--blue)')}</div>`;
   h+='<div class="grid">'+[['c','Kohlenhydrate'],['f','Fett'],['su','Zucker'],['fi','Ballaststoffe'],['sa','Salz']].map(([k,n])=>`<div class="cell"><b>${fmt(k,t(k))} g</b><span>${n}</span></div>`).join('')+'</div>';
