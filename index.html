@@ -84,10 +84,10 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
 const KEY='nt-v1',MEALS=['Frühstück','Mittagessen','Abendessen','Snacks'];
 const NUT=[['kcal','Kalorien','kcal'],['p','Eiweiß','g'],['c','Kohlenhydrate','g'],['f','Fett','g'],['su','Zucker','g'],['fi','Ballaststoffe','g'],['sa','Salz','g'],['w','Wasser','ml']];
 let S;
-function norm(o){o=o||{};S=Object.assign({foods:[],entries:[],water:{},notes:[]},o);S.goals=Object.assign({kcal:2000,p:120,w:2000},o.goals||{})}
-norm();
-try{const r=localStorage.getItem(KEY);if(r)norm(JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function norm(o){o=o||{};S=Object.assign({foods:[],entries:[],water:{},notes:[]},o);S.goals=Object.assign({kcal:2000,p:120,w:2000},o.goals||{});S.created=o.created||Date.now()}
+norm();
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);norm(o);if(!o.created)save()}else save()}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n};
@@ -106,16 +106,22 @@ function viewToday(){
   const es=S.entries.filter(e=>e.date===day),t=k=>es.reduce((a,e)=>a+(e[k]||0),0),G=S.goals,w=S.water[day]||0;
   const d=new Date(day+'T12:00:00');
   let h=`<div class="nav"><button onclick="shift(-1)">‹</button><h1>${d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</h1><button onclick="shift(1)">›</button></div>`;
+  h+=backupBanner();
   h+=`<div class="card">${bar('Kalorien',t('kcal'),G.kcal,'kcal','var(--acc)',1)}${bar('Eiweiß',t('p'),G.p,'g','var(--blue)')}</div>`;
   h+='<div class="grid">'+[['c','Kohlenhydrate'],['f','Fett'],['su','Zucker'],['fi','Ballaststoffe'],['sa','Salz']].map(([k,n])=>`<div class="cell"><b>${fmt(k,t(k))} g</b><span>${n}</span></div>`).join('')+'</div>';
   h+=`<div class="card">${bar('Wasser',w,G.w,'ml','var(--water)')}<div class="wbtns"><button onclick="addWater(-250)">−250</button><button onclick="addWater(250)">+250 ml</button><button onclick="addWater(500)">+500 ml</button></div></div>`;
   MEALS.forEach(m=>{
     const l=es.filter(e=>e.meal===m);if(!l.length)return;
-    h+=`<h2>${m} · ${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</h2><div class="card">`+l.map(e=>`<div class="item"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join('')+'</div>';
+    h+=`<h2>${m} · ${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</h2><div class="card">`+l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join('')+'</div>';
   });
   if(!es.length)h+='<p class="mut center">Noch keine Mahlzeiten für diesen Tag.</p>';
   return h+'<button class="fab" onclick="openAdd()">+</button>';
 }
+function backupBanner(){
+  const ref=S.lastBackup||S.created,days=Math.floor((Date.now()-ref)/864e5);
+  if(days<7||Date.now()<(S.snooze||0))return '';
+  return `<div class="card" style="padding:12px 14px"><div class="row" style="margin-bottom:4px"><b>Zeit für ein Backup</b></div><div class="mut sm" style="margin-bottom:10px">${S.lastBackup?'Dein letztes Backup ist '+days+' Tage alt.':'Du hast noch kein Backup erstellt.'}</div><div class="wbtns" style="padding:0"><button onclick="snooze()">Später</button><button onclick="go('goals')">Jetzt sichern</button></div></div>`}
+function snooze(){S.snooze=Date.now()+864e5;save();render()}
 function delEntry(id){if(pend===id){S.entries=S.entries.filter(e=>e.id!==id);pend=null;save()}else pend=id;render()}
 function addWater(n){S.water[day]=Math.max(0,(S.water[day]||0)+n);save();render()}
 
@@ -188,15 +194,34 @@ function viewGoals(){
   const g=S.goals,fld=(n,k,u)=>`<label>${n} (${u})<input inputmode="decimal" value="${g[k]}" onchange="S.goals.${k}=num(this.value);save()"></label>`;
   return `<div class="nav"><h1>Ziele</h1></div><div class="card">${fld('Kalorien','kcal','kcal')}${fld('Eiweiß','p','g')}${fld('Wasser','w','ml')}</div>
   <p class="note">Für Kohlenhydrate, Fett, Zucker, Ballaststoffe und Salz gibt es bewusst kein Ziel, sie werden nur gezählt.</p>
-  <h2>Backup</h2><div class="card" style="padding:10px 14px"><textarea id="bk" class="full">${esc(JSON.stringify(S))}</textarea>
+  <h2>Backup</h2><p class="note" id="bkinfo" style="margin-top:0">${bkText()}</p><div class="card" style="padding:10px 14px"><textarea id="bk" class="full">${esc(JSON.stringify(S))}</textarea>
   <button class="btn" style="background:var(--line)" onclick="copyBk()">Text kopieren (Sicherung)</button>
   <button class="btn" style="background:var(--line)" onclick="restoreBk()">Aus Text wiederherstellen</button><div id="bkmsg" class="note"></div></div>
   <p class="note">🔒 Alle Daten bleiben ausschließlich in diesem Browser auf deinem Gerät. Kopiere das Backup gelegentlich in eine Notiz, falls du die App löschst.</p>`;
 }
-function copyBk(){const t=$('#bk');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t.value);ok=true}catch(e){}$('#bkmsg').textContent=ok?'Kopiert.':'Text markiert – bitte manuell kopieren.'}
-function restoreBk(){try{const o=JSON.parse($('#bk').value);if(!Array.isArray(o.foods)||!Array.isArray(o.entries))throw 0;norm(o);save();render();$('#bkmsg').textContent='Wiederhergestellt.'}catch(e){$('#bkmsg').textContent='Der Text ist keine gültige Sicherung.'}}
+function bkText(){return S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'Noch kein Backup erstellt.'}
+function copyBk(){S.lastBackup=Date.now();save();$('#bkinfo').textContent=bkText();const t=$('#bk');t.value=JSON.stringify(S);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t.value);ok=true}catch(e){}$('#bkmsg').textContent=ok?'Kopiert.':'Text markiert – bitte manuell kopieren.'}
+function restoreBk(){try{const o=JSON.parse($('#bk').value);if(!Array.isArray(o.foods)||!Array.isArray(o.entries))throw 0;norm(o);S.lastBackup=Date.now();save();render();$('#bkmsg').textContent='Wiederhergestellt.'}catch(e){$('#bkmsg').textContent='Der Text ist keine gültige Sicherung.'}}
 
 /* ---------- Sheets ---------- */
+const v1=x=>String(Math.round((x||0)*10)/10);
+function openEdit(id){
+  const e=S.entries.find(x=>x.id===id);if(!e)return;A={eid:id,o:Object.assign({},e)};
+  const fl=(l,i,k)=>`<label>${l}<input id="${i}" inputmode="decimal" value="${v1(e[k])}"></label>`;
+  $('#sheet').innerHTML=`<div class="sheet"><div class="panel"><div class="hd"><button onclick="closeSheet()">Abbrechen</button><b>Eintrag bearbeiten</b><button class="pri" onclick="saveEdit()">Sichern</button></div>
+  <div class="card"><label>Mahlzeit<select id="meal">${MEALS.map(m=>`<option ${m===e.meal?'selected':''}>${m}</option>`).join('')}</select></label><label>Name<input id="n" value="${esc(e.name)}"></label><label>Gramm<input id="eg" inputmode="decimal" value="${e.g?v1(e.g):''}" placeholder="–" oninput="rescale()"></label></div>
+  ${e.g>0?'<p class="note">Wenn du die Gramm änderst, werden die Nährwerte automatisch umgerechnet.</p>':''}
+  <h2>Nährwerte gesamt</h2><div class="card">${fl('Kalorien (kcal)','k','kcal')}${fl('Eiweiß (g)','p','p')}${fl('Kohlenhydrate (g)','c','c')}${fl('Fett (g)','f','f')}${fl('Zucker (g)','su','su')}${fl('Ballaststoffe (g)','fi','fi')}${fl('Salz (g)','sa','sa')}</div>
+  <div id="err" class="note" style="color:var(--red)"></div></div></div>`;
+}
+function rescale(){const o=A.o;if(!(o.g>0))return;const r=num($('#eg').value)/o.g;
+  [['k','kcal'],['p','p'],['c','c'],['f','f'],['su','su'],['fi','fi'],['sa','sa']].forEach(([id,key])=>$('#'+id).value=v1((o[key]||0)*r))}
+function saveEdit(){
+  const e=S.entries.find(x=>x.id===A.eid),n=$('#n').value.trim();if(!e)return closeSheet();
+  if(!n){$('#err').textContent='Bitte einen Namen eingeben.';return}
+  Object.assign(e,{meal:$('#meal').value,name:n,g:num($('#eg').value),kcal:num($('#k').value),p:num($('#p').value),c:num($('#c').value),f:num($('#f').value),su:num($('#su').value),fi:num($('#fi').value),sa:num($('#sa').value)});
+  save();closeSheet();
+}
 function closeSheet(){$('#sheet').innerHTML='';pend=null;render()}
 function recents(){const seen=new Set(),out=[];
   for(let i=S.entries.length-1;i>=0&&out.length<8;i--){const e=S.entries[i],key=e.fid&&S.foods.some(f=>f.id===e.fid)?e.fid:'m:'+e.name;if(seen.has(key))continue;seen.add(key);out.push(e)}return out}
