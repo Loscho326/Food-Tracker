@@ -54,6 +54,10 @@ h2 em{font-style:normal;color:var(--lime);font-size:15px}
 .cell b{display:block;font-size:17px;font-weight:600}.cell span{font-size:11px;color:var(--mut)}
 .wbtns{display:flex;gap:8px;padding:2px 0 12px}
 .wbtns button{flex:1;padding:10px 0;border-radius:12px;border:0;background:var(--card2);color:var(--text)}
+.fold{display:flex;justify-content:space-between;align-items:center;padding:15px 0;font-size:17px;font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none}
+.fold.open{border-bottom:1px solid var(--line)}.fold .fr{display:flex;align-items:center;gap:10px}
+.fold em{font-style:normal;color:var(--lime);font-size:15px;font-weight:600}
+.chev{display:inline-block;color:var(--mut);font-size:24px;line-height:1;transition:transform .2s}.chev.o{transform:rotate(90deg)}
 .mut{color:var(--mut)}.sm{font-size:13px}.center{text-align:center;margin-top:30px}
 .row{display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px}
 .item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
@@ -135,6 +139,8 @@ const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const r0=Math.round, f1=v=>(Math.round(v*10)/10).toLocaleString('de-DE');
 const fmt=(k,v)=>k==='sa'?f1(v):String(r0(v));
+let fold={};
+function toggleFold(k){fold[k]=!fold[k];render()}
 let tab='today',day=iso(new Date()),pend=null,A={},hv={mode:'week',off:0,m:'kcal'};
 
 function go(t){tab=t;pend=null;render()}
@@ -162,8 +168,8 @@ function viewToday(){
   <div class="tile"><div class="th2"><span>Wasser</span><span class="ic" style="background:rgba(61,189,171,.18);color:var(--teal)">${ICO.drop}</span></div><div class="tv">${L(w/1000)}<small> L</small></div><div class="ts">von ${L(G.w/1000)} L</div><div class="track"><i style="width:${pw}%;background:var(--teal)"></i></div><div class="wb"><button onclick="addWater(-250)">−</button><button onclick="addWater(250)">+250</button><button onclick="addWater(500)">+500</button></div></div></div>`;
   h+='<div class="grid">'+[['c','Kohlenhydrate'],['f','Fett'],['su','Zucker'],['fi','Ballaststoffe'],['sa','Salz']].map(([k,n])=>`<div class="cell"><b>${fmt(k,t(k))} g</b><span>${n}</span></div>`).join('')+'</div>';
   MEALS.forEach(m=>{
-    const l=es.filter(e=>e.meal===m);if(!l.length)return;
-    h+=`<h2><span>${m}</span><em>${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</em></h2><div class="card">`+l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join('')+'</div>';
+    const l=es.filter(e=>e.meal===m);if(!l.length)return;const op=fold['m:'+m];
+    h+=`<div class="card"><div class="fold ${op?'open':''}" onclick="toggleFold('m:${m}')"><span>${m}</span><span class="fr"><em>${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</em><i class="chev ${op?'o':''}">›</i></span></div>`+(op?l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join(''):'')+'</div>';
   });
   if(!es.length)h+='<p class="mut center">Noch keine Mahlzeiten für diesen Tag.</p>';
   return h+'<button class="fab" onclick="openAdd()">+</button>';
@@ -240,7 +246,7 @@ function viewNotes(){
   const it=n=>`<div class="item"><div class="chk ${n.done?'on':''}" onclick="toggleNote('${n.id}')">${n.done?'✓':''}</div><div class="ntx ${n.done?'dn':''}" onclick="toggleNote('${n.id}')">${esc(n.text)}</div><button class="x ${pend===n.id?'ask':''}" onclick="delNote('${n.id}')">${pend===n.id?'Löschen?':'✕'}</button></div>`;
   let h=`<h1 class="big">Notizen</h1><div class="card" style="display:flex;align-items:center;gap:8px"><input id="ni" class="nin" placeholder="Neuer Punkt…" enterkeyhint="done" onkeydown="if(event.key==='Enter')addNote()"><button class="x" style="font-size:24px;color:var(--text)" onclick="addNote()">+</button></div>`;
   if(open.length)h+='<div class="card">'+open.map(it).join('')+'</div>';
-  if(done.length)h+=`<h2>Erledigt</h2><div class="card">${done.map(it).join('')}</div><button class="btn" style="background:var(--card);${pend==='clr'?'color:var(--red)':''}" onclick="clearDone()">${pend==='clr'?'Wirklich alle erledigten löschen?':'Erledigte löschen'}</button>`;
+  if(done.length){const op=fold.done;h+=`<div class="card"><div class="fold ${op?'open':''}" onclick="toggleFold('done')"><span>Erledigt · ${done.length}</span><span class="fr"><i class="chev ${op?'o':''}">›</i></span></div>`+(op?done.map(it).join('')+`<button class="btn" style="background:var(--card2);margin:10px 0 12px;${pend==='clr'?'color:var(--red)':''}" onclick="clearDone()">${pend==='clr'?'Wirklich alle löschen?':'Erledigte löschen'}</button>`:'')+'</div>'}
   if(!S.notes.length)h+='<p class="mut center">Noch keine Notizen.<br>Zum Beispiel eine Einkaufsliste.</p>';
   return h;
 }
@@ -253,11 +259,10 @@ function clearDone(){if(pend==='clr'){S.notes=S.notes.filter(n=>!n.done);pend=nu
 function viewGoals(){
   const g=S.goals,fld=(n,k,u)=>`<label>${n} (${u})<input inputmode="decimal" value="${g[k]}" onchange="S.goals.${k}=num(this.value);save()"></label>`;
   return `<h1 class="big">Ziele</h1><div class="card">${fld('Kalorien','kcal','kcal')}${fld('Eiweiß','p','g')}${fld('Wasser','w','ml')}</div>
-  <p class="note">Für Kohlenhydrate, Fett, Zucker, Ballaststoffe und Salz gibt es bewusst kein Ziel, sie werden nur gezählt.</p>
   <h2>Backup</h2><p class="note" id="bkinfo" style="margin-top:0">${bkText()}</p><div class="card" style="padding:10px 14px"><textarea id="bk" class="full">${esc(bkJson())}</textarea>
-  <button class="btn" style="background:var(--line)" onclick="copyBk()">Text kopieren (Sicherung)</button>
-  <button class="btn" style="background:var(--line)" onclick="restoreBk()">Aus Text wiederherstellen</button><div id="bkmsg" class="note"></div></div>
-  <p class="note">🔒 Alle Daten bleiben in diesem Browser auf deinem Gerät. Einzige Ausnahme: Beim Scannen eines unbekannten Barcodes wird dessen Nummer an Open Food Facts gesendet. Kopiere das Backup gelegentlich in eine Notiz, falls du die App löschst. Fotos von Lebensmitteln sind nicht im Backup-Text enthalten.</p>`;
+  <button class="btn" style="background:var(--line)" onclick="copyBk()">Backup kopieren</button>
+  <button class="btn" style="background:var(--line)" onclick="restoreBk()">Wiederherstellen</button><div id="bkmsg" class="note"></div></div>
+  <p class="note">Alle Daten bleiben auf deinem Gerät. Nur beim Scannen eines unbekannten Barcodes wird die Nummer an Open Food Facts gesendet. Fotos sind nicht im Backup.</p>`;
 }
 function bkText(){return S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'Noch kein Backup erstellt.'}
 function copyBk(){S.lastBackup=Date.now();save();$('#bkinfo').textContent=bkText();const t=$('#bk');t.value=bkJson();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t.value);ok=true}catch(e){}$('#bkmsg').textContent=ok?'Kopiert.':'Text markiert – bitte manuell kopieren.'}
@@ -398,7 +403,7 @@ function saveEntry(){
     let fid=null;
     if($('#sv').checked){fid=uid();S.foods.push({id:fid,name:n,fav:false,img:'',bc:A.bc||'',kcal:num($('#k').value),p:num($('#p').value),c:num($('#c').value),f:num($('#f').value),su:num($('#su').value),fi:num($('#fi').value),sa:num($('#sa').value)})}
     e={name:n,fid,g,kcal:num($('#k').value)*k,p:num($('#p').value)*k,c:num($('#c').value)*k,f:num($('#f').value)*k,su:num($('#su').value)*k,fi:num($('#fi').value)*k,sa:num($('#sa').value)*k}}
-  S.entries.push(Object.assign({id:uid(),date:day,meal},e));save();closeSheet();
+  S.entries.push(Object.assign({id:uid(),date:day,meal},e));fold['m:'+meal]=true;save();closeSheet();
 }
 const imgPrev=()=>A.img?`<img class="th" style="width:72px;height:72px" src="${A.img}" alt="">`:'<div class="th" style="width:72px;height:72px"></div>';
 function loadImg(inp){
@@ -435,7 +440,7 @@ function render(){
 /* Haptik: Android per Vibration, iOS (ab 17.4) über einen unsichtbaren Schalter */
 const hx=document.createElement('label');hx.setAttribute('aria-hidden','true');hx.style.cssText='position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';hx.innerHTML='<input type="checkbox" switch>';document.body.appendChild(hx);
 function haptic(){try{if(navigator.vibrate){navigator.vibrate(12);return}}catch(e){}try{hx.click()}catch(e){}}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,.pick,.chk,.ntx,.item[onclick],rect[onclick]'))haptic()},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,.pick,.chk,.ntx,.fold,.item[onclick],rect[onclick]'))haptic()},true);
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
