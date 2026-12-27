@@ -5,6 +5,7 @@
 <title>MacroLog</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://world.openfoodfacts.org; object-src 'none'; base-uri 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -68,12 +69,27 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
 .chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:#000;line-height:1}
 .chk.on{background:var(--acc);border-color:var(--acc)}
 .ntx{flex:1;word-break:break-word}.ntx.dn{color:var(--mut);text-decoration:line-through}
+.th{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--line)}
+.th.s{width:30px;height:30px;border-radius:8px}
+.fmain{flex:1;min-width:0}.pick .l{display:flex;align-items:center;gap:10px}
+input[type=search]{-webkit-appearance:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);background:#3a3a3c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:90%;text-align:center}
+#scan{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+#scan video{flex:1;min-height:0;width:100%;object-fit:cover}
+.sc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(0,0,0,.7)}
+.sc-top button{background:none;border:0;color:var(--blue);font-size:16px;padding:6px}.sc-top span{color:#fff;font-size:14px;text-align:right}
+.sc-frame{position:absolute;left:10%;right:10%;top:36%;height:22%;border:2px solid rgba(255,255,255,.75);border-radius:14px;pointer-events:none}
+.sc-bot{display:flex;gap:8px;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(0,0,0,.7)}
+.sc-bot input{flex:1;max-width:100%;text-align:left;background:var(--card);border-radius:10px;padding:11px}
+.sc-bot button{padding:0 18px;border:0;border-radius:10px;background:var(--acc);color:#000;font-weight:600}
 .chip{padding:7px 13px;border-radius:20px;border:0;background:var(--card);color:var(--mut);font-size:14px;flex:none}.chip.on{background:var(--acc);color:#000}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="sheet"></div>
+<div id="toast"></div>
+<div id="scan" hidden></div>
 <nav class="tabs">
 <button class="tab" data-t="today" onclick="go('today')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Heute</button>
 <button class="tab" data-t="foods" onclick="go('foods')"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Lebensmittel</button>
@@ -85,7 +101,9 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
 const KEY='nt-v1',MEALS=['Frühstück','Mittagessen','Abendessen','Snacks'];
 const NUT=[['kcal','Kalorien','kcal'],['p','Eiweiß','g'],['c','Kohlenhydrate','g'],['f','Fett','g'],['su','Zucker','g'],['fi','Ballaststoffe','g'],['sa','Salz','g'],['w','Wasser','ml']];
 let S;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Speichern fehlgeschlagen – der Speicher ist voll. Entferne Fotos oder sichere ein Backup.');return false}};
+const bkJson=()=>JSON.stringify(S,(k,v)=>k==='img'?undefined:v);
 function norm(o){o=o||{};S=Object.assign({foods:[],entries:[],water:{},notes:[]},o);S.goals=Object.assign({kcal:2000,p:120,w:2000},o.goals||{});S.created=o.created||Date.now()}
 norm();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);norm(o);if(!o.created)save()}else save()}catch(e){}
@@ -170,12 +188,18 @@ function viewHist(){
 function hnav(n){hv.off+=n;render()}
 
 /* ---------- Lebensmittel ---------- */
+let fq='';
+function foodsListHtml(){
+  const q=fq.toLowerCase().trim(),ai=S.foods.some(f=>f.img);
+  const fs=S.foods.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  if(!fs.length)return '<p class="mut center">Keine Treffer.</p>';
+  return '<div class="card">'+fs.map(f=>`<div class="item" onclick="openFood('${f.id}')">${f.img?`<img class="th" src="${f.img}" alt="">`:ai?'<div class="th"></div>':''}<div class="fmain"><b>${f.fav?'★ ':''}${esc(f.name)}</b><div class="mut sm">E ${f1(f.p)} · K ${f1(f.c)} · F ${f1(f.f)} (pro 100 g)</div></div><div class="end">${r0(f.kcal)} kcal</div></div>`).join('')+'</div>';
+}
 function viewFoods(){
   let h='<div class="nav"><h1>Lebensmittel</h1></div>';
-  if(!S.foods.length)return h+'<p class="mut center">Noch keine Lebensmittel.<br>Tippe auf +, um eines anzulegen.</p><button class="fab" onclick="openFood()">+</button>';
-  const fs=[...S.foods].sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  h+='<div class="card">'+fs.map(f=>`<div class="item" onclick="openFood('${f.id}')"><div><b>${f.fav?'★ ':''}${esc(f.name)}</b><div class="mut sm">E ${f1(f.p)} · K ${f1(f.c)} · F ${f1(f.f)} (pro 100 g)</div></div><div class="end">${r0(f.kcal)} kcal</div></div>`).join('')+'</div>';
-  return h+'<button class="fab" onclick="openFood()">+</button>';
+  const fab='<button class="fab" onclick="openFood()">+</button>';
+  if(!S.foods.length)return h+'<p class="mut center">Noch keine Lebensmittel.<br>Tippe auf +, um eines anzulegen.</p>'+fab;
+  return h+`<input class="full" type="search" placeholder="Suchen…" value="${esc(fq)}" oninput="fq=this.value;$('#flist').innerHTML=foodsListHtml()"><div id="flist">${foodsListHtml()}</div>`+fab;
 }
 
 /* ---------- Notizen ---------- */
@@ -198,14 +222,77 @@ function viewGoals(){
   const g=S.goals,fld=(n,k,u)=>`<label>${n} (${u})<input inputmode="decimal" value="${g[k]}" onchange="S.goals.${k}=num(this.value);save()"></label>`;
   return `<div class="nav"><h1>Ziele</h1></div><div class="card">${fld('Kalorien','kcal','kcal')}${fld('Eiweiß','p','g')}${fld('Wasser','w','ml')}</div>
   <p class="note">Für Kohlenhydrate, Fett, Zucker, Ballaststoffe und Salz gibt es bewusst kein Ziel, sie werden nur gezählt.</p>
-  <h2>Backup</h2><p class="note" id="bkinfo" style="margin-top:0">${bkText()}</p><div class="card" style="padding:10px 14px"><textarea id="bk" class="full">${esc(JSON.stringify(S))}</textarea>
+  <h2>Backup</h2><p class="note" id="bkinfo" style="margin-top:0">${bkText()}</p><div class="card" style="padding:10px 14px"><textarea id="bk" class="full">${esc(bkJson())}</textarea>
   <button class="btn" style="background:var(--line)" onclick="copyBk()">Text kopieren (Sicherung)</button>
   <button class="btn" style="background:var(--line)" onclick="restoreBk()">Aus Text wiederherstellen</button><div id="bkmsg" class="note"></div></div>
-  <p class="note">🔒 Alle Daten bleiben ausschließlich in diesem Browser auf deinem Gerät. Kopiere das Backup gelegentlich in eine Notiz, falls du die App löschst.</p>`;
+  <p class="note">🔒 Alle Daten bleiben in diesem Browser auf deinem Gerät. Einzige Ausnahme: Beim Scannen eines unbekannten Barcodes wird dessen Nummer an Open Food Facts gesendet. Kopiere das Backup gelegentlich in eine Notiz, falls du die App löschst. Fotos von Lebensmitteln sind nicht im Backup-Text enthalten.</p>`;
 }
 function bkText(){return S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'Noch kein Backup erstellt.'}
-function copyBk(){S.lastBackup=Date.now();save();$('#bkinfo').textContent=bkText();const t=$('#bk');t.value=JSON.stringify(S);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t.value);ok=true}catch(e){}$('#bkmsg').textContent=ok?'Kopiert.':'Text markiert – bitte manuell kopieren.'}
-function restoreBk(){try{const o=JSON.parse($('#bk').value);if(!Array.isArray(o.foods)||!Array.isArray(o.entries))throw 0;norm(o);S.lastBackup=Date.now();save();render();$('#bkmsg').textContent='Wiederhergestellt.'}catch(e){$('#bkmsg').textContent='Der Text ist keine gültige Sicherung.'}}
+function copyBk(){S.lastBackup=Date.now();save();$('#bkinfo').textContent=bkText();const t=$('#bk');t.value=bkJson();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t.value);ok=true}catch(e){}$('#bkmsg').textContent=ok?'Kopiert.':'Text markiert – bitte manuell kopieren.'}
+function restoreBk(){try{const o=JSON.parse($('#bk').value);if(!Array.isArray(o.foods)||!Array.isArray(o.entries))throw 0;const old={};S.foods.forEach(f=>{if(f.img)old[f.id]=f.img});norm(o);S.foods.forEach(f=>{if(!f.img&&old[f.id])f.img=old[f.id]});S.lastBackup=Date.now();save();render();$('#bkmsg').textContent='Wiederhergestellt.'}catch(e){$('#bkmsg').textContent='Der Text ist keine gültige Sicherung.'}}
+
+/* ---------- Barcode-Scanner ---------- */
+let zx=null,scanCb=null;
+const validCode=c=>/^\d{8,14}$/.test(c);
+function loadZX(){return new Promise((res,rej)=>{if(window.ZXing)return res();const sc=document.createElement('script');sc.src='zxing.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)})}
+async function openScanner(cb){
+  scanCb=cb;const o=$('#scan');o.hidden=false;
+  o.innerHTML='<div class="sc-top"><button onclick="closeScanner()">Abbrechen</button><span id="sct">Barcode in den Rahmen halten</span></div><video id="scv" playsinline muted autoplay></video><div class="sc-frame"></div><div class="sc-bot"><input id="scn" inputmode="numeric" placeholder="Oder Nummer eintippen"><button onclick="scanManual()">OK</button></div>';
+  try{
+    await loadZX();
+    const hints=new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+    zx=new ZXing.BrowserMultiFormatReader(hints,250);
+    zx.decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}},'scv',(res)=>{if(res)finishScan(res.getText())})
+      .catch(()=>{const t=$('#sct');if(t)t.textContent='Kamera nicht verfügbar – Nummer unten eintippen.'});
+  }catch(e){const t=$('#sct');if(t)t.textContent='Scanner nicht verfügbar – Nummer unten eintippen.'}
+}
+function stopCam(){try{zx&&zx.reset()}catch(e){}zx=null;const v=$('#scv');if(v&&v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop())}}
+function closeScanner(){stopCam();const o=$('#scan');o.hidden=true;o.innerHTML='';scanCb=null}
+function finishScan(code){code=String(code).trim();if(!scanCb||!validCode(code))return;const cb=scanCb;closeScanner();haptic();cb(code)}
+function scanManual(){const c=($('#scn').value||'').replace(/\s/g,'');if(!validCode(c)){const t=$('#sct');t.textContent='Bitte 8 bis 14 Ziffern eingeben.';return}finishScan(c)}
+
+/* Open Food Facts: Es wird nur die Barcode-Nummer gesendet. Antworten gelten als nicht vertrauenswürdig:
+   Zahlen werden begrenzt, Texte gekürzt und nur als Wert (nie als HTML) eingesetzt. */
+async function offLookup(code){
+  const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),10000);
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_de,brands,nutriments',{signal:ctrl.signal});
+    if(!r.ok)throw new Error('http');
+    const j=await r.json();return j&&j.status===1&&j.product?j.product:null;
+  }finally{clearTimeout(to)}
+}
+function fillFields(p){
+  const nu=p.nutriments||{},g=(k,max)=>{const v=Number(nu[k]);return isFinite(v)&&v>=0&&v<=max?+v.toFixed(2):0};
+  let kc=g('energy-kcal_100g',900);
+  if(!kc){const kj=Number(nu['energy_100g']);if(isFinite(kj)&&kj>0&&kj<=3800)kc=Math.round(kj/4.184)}
+  const nm=String(p.product_name_de||p.product_name||'').trim().slice(0,80),br=String(p.brands||'').split(',')[0].trim().slice(0,40);
+  $('#n').value=nm+(nm&&br?' – ':'')+br;
+  const vals={k:kc,p:g('proteins_100g',100),c:g('carbohydrates_100g',100),f:g('fat_100g',100),su:g('sugars_100g',100),fi:g('fiber_100g',100),sa:g('salt_100g',100)};
+  for(const id in vals)$('#'+id).value=vals[id]||'';
+  return kc>0||vals.p>0||vals.c>0||vals.f>0;
+}
+async function onScanAdd(code){
+  const f=S.foods.find(x=>x.bc===code);
+  if(f){A.food=f.id;sync();toast('Aus deiner Liste: '+f.name);return}
+  toast('Suche im Internet…');
+  try{
+    const p=await offLookup(code);A.bc=code;A.food=null;sync();$('#sv').checked=true;
+    if(!p){toast('Produkt nicht gefunden. Bitte manuell eintragen.');return}
+    const ok=fillFields(p);prev();
+    toast(ok?'Gefunden – bitte Werte prüfen.':'Produkt gefunden, aber ohne Nährwerte.');
+    $('#man').scrollIntoView({behavior:'smooth'});
+  }catch(e){toast('Keine Verbindung zu Open Food Facts.')}
+}
+async function onScanFood(code){
+  $('#bc').value=code;
+  if($('#n').value.trim()||$('#k').value)return;
+  toast('Suche im Internet…');
+  try{const p=await offLookup(code);if(!p){toast('Produkt nicht gefunden.');return}
+    toast(fillFields(p)?'Gefunden – bitte Werte prüfen.':'Produkt gefunden, aber ohne Nährwerte.')}
+  catch(e){toast('Keine Verbindung zu Open Food Facts.')}
+}
 
 /* ---------- Sheets ---------- */
 const v1=x=>String(Math.round((x||0)*10)/10);
@@ -230,21 +317,22 @@ function closeSheet(){$('#sheet').innerHTML='';pend=null;render()}
 function recents(){const seen=new Set(),out=[];
   for(let i=S.entries.length-1;i>=0&&out.length<8;i--){const e=S.entries[i],key=e.fid&&S.foods.some(f=>f.id===e.fid)?e.fid:'m:'+e.name;if(seen.has(key))continue;seen.add(key);out.push(e)}return out}
 function openAdd(){
-  A={food:null,rec:recents()};const hr=new Date().getHours();
+  A={food:null,rec:recents(),bc:''};const hr=new Date().getHours();
   $('#sheet').innerHTML=`<div class="sheet"><div class="panel"><div class="hd"><button onclick="closeSheet()">Abbrechen</button><b>Eintrag</b><button class="pri" onclick="saveEntry()">Sichern</button></div>
   <div class="card"><label>Mahlzeit<select id="meal">${MEALS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>
   <div id="amt" class="card" hidden><label>Gramm<input id="g" inputmode="decimal" value="100" oninput="prev()"></label><label>Menge ergibt<span id="pv" class="mut">–</span></label></div>
-  <input id="q" class="full" placeholder="Lebensmittel suchen…" oninput="fillList()"><div id="fl" class="card list"></div>
+  <button class="btn" style="margin:0 0 4px" onclick="openScanner(onScanAdd)">Barcode scannen</button><input id="q" class="full" placeholder="Lebensmittel suchen…" oninput="fillList()"><div id="fl" class="card list"></div>
   <div id="man" oninput="prev()"><h2>Oder manuell eintragen</h2><div class="card"><label>Name<input id="n" placeholder="z. B. Pizza"></label></div>
   <h2>Nährwerte pro 100 g</h2><div class="card"><label>Kalorien (kcal)<input id="k" inputmode="decimal" placeholder="0"></label><label>Eiweiß (g)<input id="p" inputmode="decimal" placeholder="0"></label><label>Kohlenhydrate (g)<input id="c" inputmode="decimal" placeholder="0"></label><label>Fett (g)<input id="f" inputmode="decimal" placeholder="0"></label><label>Zucker (g)<input id="su" inputmode="decimal" placeholder="0"></label><label>Ballaststoffe (g)<input id="fi" inputmode="decimal" placeholder="0"></label><label>Salz (g)<input id="sa" inputmode="decimal" placeholder="0"></label></div>
-  <h2>Gegessene Menge</h2><div class="card"><label>Insgesamt gegessen (g)<input id="mg" inputmode="decimal" value="100"></label><label>Menge ergibt<span id="mpv" class="mut">–</span></label></div></div>
+  <h2>Gegessene Menge</h2><div class="card"><label>Insgesamt gegessen (g)<input id="mg" inputmode="decimal" value="100"></label><label>Menge ergibt<span id="mpv" class="mut">–</span></label></div>
+  <div class="card"><label>Als Lebensmittel speichern<input id="sv" type="checkbox"></label></div></div>
   <div id="err" class="note" style="color:var(--red)"></div></div></div>`;
   $('#meal').selectedIndex=hr<10?0:hr<15?1:hr<21?2:3;
   fillList();prev();
 }
 function fillList(){
   const q=($('#q').value||'').toLowerCase().trim();
-  const row=f=>`<div class="pick ${A.food===f.id?'on':''}" onclick="pick('${f.id}')"><span>${f.fav?'★ ':''}${esc(f.name)}</span><span class="mut">${r0(f.kcal)} kcal/100 g</span></div>`;
+  const row=f=>`<div class="pick ${A.food===f.id?'on':''}" onclick="pick('${f.id}')"><span class="l">${f.img?`<img class="th s" src="${f.img}" alt="">`:''}${f.fav?'★ ':''}${esc(f.name)}</span><span class="mut">${r0(f.kcal)} kcal/100 g</span></div>`;
   let h='';
   if(q){const l=S.foods.filter(f=>f.name.toLowerCase().includes(q));h=l.length?l.map(row).join(''):'<div class="mut sm" style="padding:10px 0">Keine Treffer.</div>'}
   else{
@@ -275,20 +363,34 @@ function saveEntry(){
     e={name:f.name,fid:f.id,g,kcal:f.kcal*k,p:f.p*k,c:f.c*k,f:f.f*k,su:(f.su||0)*k,fi:(f.fi||0)*k,sa:(f.sa||0)*k}}
   else{const n=$('#n').value.trim();if(!n){$('#err').textContent='Bitte einen Namen eingeben oder ein Lebensmittel wählen.';return}
     const g=num($('#mg').value);if(g<=0){$('#err').textContent='Bitte die gegessene Menge in Gramm eingeben.';return}const k=g/100;
-    e={name:n,fid:null,g,kcal:num($('#k').value)*k,p:num($('#p').value)*k,c:num($('#c').value)*k,f:num($('#f').value)*k,su:num($('#su').value)*k,fi:num($('#fi').value)*k,sa:num($('#sa').value)*k}}
+    let fid=null;
+    if($('#sv').checked){fid=uid();S.foods.push({id:fid,name:n,fav:false,img:'',bc:A.bc||'',kcal:num($('#k').value),p:num($('#p').value),c:num($('#c').value),f:num($('#f').value),su:num($('#su').value),fi:num($('#fi').value),sa:num($('#sa').value)})}
+    e={name:n,fid,g,kcal:num($('#k').value)*k,p:num($('#p').value)*k,c:num($('#c').value)*k,f:num($('#f').value)*k,su:num($('#su').value)*k,fi:num($('#fi').value)*k,sa:num($('#sa').value)*k}}
   S.entries.push(Object.assign({id:uid(),date:day,meal},e));save();closeSheet();
 }
+const imgPrev=()=>A.img?`<img class="th" style="width:72px;height:72px" src="${A.img}" alt="">`:'<div class="th" style="width:72px;height:72px"></div>';
+function loadImg(inp){
+  const file=inp.files&&inp.files[0];if(!file)return;
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const z=192,c=document.createElement('canvas');c.width=c.height=z;const m=Math.min(im.width,im.height);
+    c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);
+    A.img=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(url);$('#fprev').innerHTML=imgPrev();inp.value=''};
+  im.onerror=()=>{URL.revokeObjectURL(url);$('#err').textContent='Das Bild konnte nicht geladen werden.'};
+  im.src=url;
+}
 function openFood(id){
-  const f=S.foods.find(x=>x.id===id)||{name:'',kcal:'',p:'',c:'',f:'',su:'',fi:'',sa:'',fav:false};A.fid=id||null;
+  const f=S.foods.find(x=>x.id===id)||{name:'',kcal:'',p:'',c:'',f:'',su:'',fi:'',sa:'',fav:false};A.fid=id||null;A.img=f.img||'';
   const v=x=>x||x===0?x:'';
   $('#sheet').innerHTML=`<div class="sheet"><div class="panel"><div class="hd"><button onclick="closeSheet()">Abbrechen</button><b>${id?'Bearbeiten':'Neues Lebensmittel'}</b><button class="pri" onclick="saveFood()">Sichern</button></div>
-  <div class="card"><label>Name<input id="n" value="${esc(f.name)}"></label><label>Favorit ★<input id="fav" type="checkbox" ${f.fav?'checked':''}></label></div><h2>Pro 100 g</h2>
+  <div class="card"><label>Name<input id="n" value="${esc(f.name)}"></label><label>Favorit ★<input id="fav" type="checkbox" ${f.fav?'checked':''}></label><label>Barcode<span style="display:flex;align-items:center;gap:8px"><input id="bc" inputmode="numeric" value="${esc(f.bc||'')}" placeholder="optional" style="max-width:150px"><button class="x" style="color:var(--blue)" onclick="openScanner(onScanFood)">Scannen</button></span></label></div>
+  <h2>Foto</h2><div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:12px"><div id="fprev">${imgPrev()}</div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><button class="btn" style="margin:0;background:var(--line)" onclick="$('#fimg').click()">Foto aufnehmen / wählen</button><button class="btn" style="margin:0;background:var(--line)" onclick="A.img='';$('#fprev').innerHTML=imgPrev()">Foto entfernen</button></div></div><input id="fimg" type="file" accept="image/*" hidden onchange="loadImg(this)"></div>
+  <h2>Pro 100 g</h2>
   <div class="card"><label>Kalorien (kcal)<input id="k" inputmode="decimal" value="${v(f.kcal)}" placeholder="0"></label><label>Eiweiß (g)<input id="p" inputmode="decimal" value="${v(f.p)}" placeholder="0"></label><label>Kohlenhydrate (g)<input id="c" inputmode="decimal" value="${v(f.c)}" placeholder="0"></label><label>Fett (g)<input id="f" inputmode="decimal" value="${v(f.f)}" placeholder="0"></label><label>Zucker (g)<input id="su" inputmode="decimal" value="${v(f.su)}" placeholder="0"></label><label>Ballaststoffe (g)<input id="fi" inputmode="decimal" value="${v(f.fi)}" placeholder="0"></label><label>Salz (g)<input id="sa" inputmode="decimal" value="${v(f.sa)}" placeholder="0"></label></div>
   <div id="err" class="note" style="color:var(--red)"></div>${id?'<button id="dbtn" class="btn del" onclick="delFood()">Lebensmittel löschen</button>':''}</div></div>`;
 }
 function saveFood(){
   const n=$('#n').value.trim();if(!n){$('#err').textContent='Bitte einen Namen eingeben.';return}
-  const o={name:n,fav:$('#fav').checked,kcal:num($('#k').value),p:num($('#p').value),c:num($('#c').value),f:num($('#f').value),su:num($('#su').value),fi:num($('#fi').value),sa:num($('#sa').value)};
+  const o={name:n,fav:$('#fav').checked,img:A.img,bc:$('#bc').value.replace(/\D/g,''),kcal:num($('#k').value),p:num($('#p').value),c:num($('#c').value),f:num($('#f').value),su:num($('#su').value),fi:num($('#fi').value),sa:num($('#sa').value)};
   if(A.fid)Object.assign(S.foods.find(x=>x.id===A.fid),o);else S.foods.push(Object.assign({id:uid()},o));
   save();closeSheet();
 }
