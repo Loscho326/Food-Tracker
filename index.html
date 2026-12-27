@@ -10,79 +10,100 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="MacroLog">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0b0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
-:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--mut:#8e8e93;--line:#2c2c2e;--acc:#e5e5ea;--blue:#0a84ff;--water:#64d2ff;--red:#ff453a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-html{background:#000;scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{--bg:#0b0b0c;--card:#171718;--card2:#212124;--text:#f4f4f5;--mut:#8b8b92;--line:#2a2a2d;--teal:#3dbdab;--acc:#3dbdab;--blue:#3dbdab;--lime:#d9f24a;--water:#3dbdab;--red:#ff5a4f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+html{background:#0b0b0c;scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html,body{-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
-button,.item,.pick,.chk,.tab{-webkit-user-select:none;user-select:none}
+button,.item,.pick,.chk,.tab,.dp{-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-#app{max-width:600px;margin:0 auto;padding:12px 14px 110px}
+#app{max-width:600px;margin:0 auto;padding:10px 16px 140px}
 h1{font-size:18px;margin:0;text-align:center;flex:1;font-weight:600}
-h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:20px 6px 6px;font-weight:600}
-.card{background:var(--card);border-radius:14px;padding:4px 14px;margin-bottom:10px}
-.nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.nav button{width:40px;height:40px;font-size:24px;border-radius:50%;background:var(--card);border:0;color:var(--text)}
-.bar{padding:9px 0}.row{display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px}
-.track{height:7px;border-radius:4px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;border-radius:4px}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
-.cell{grid-column:span 2;background:var(--card);border-radius:14px;padding:10px 6px;text-align:center}
+h1.big,.hbig,.hbig3,.tv{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,sans-serif}
+h1.big{font-size:34px;line-height:1.1;font-weight:700;text-align:left;flex:none;margin:8px 4px 16px;letter-spacing:-.5px}
+h2{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;font-weight:600;margin:24px 4px 10px}
+h2 em{font-style:normal;color:var(--lime);font-size:15px}
+.panel h2{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:18px 6px 6px}
+.card{background:var(--card);border-radius:24px;padding:6px 16px;margin-bottom:12px}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.nav button{width:42px;height:42px;font-size:22px;border-radius:50%;background:var(--card);border:0;color:var(--text)}
+.strip{display:flex;gap:4px;margin:0 0 16px}
+.dp{flex:1;border:0;background:none;color:var(--mut);border-radius:20px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.dp small{font-size:11px;text-transform:capitalize}.dp b{font-size:17px;font-weight:600;color:var(--text)}
+.dp.sel{background:var(--lime);color:#1b2200}.dp.sel b{color:#1b2200}
+.hero{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#36bba8,#1d7a86);border-radius:28px;padding:18px;color:#fff;margin-bottom:12px}
+.ring{position:relative;width:80px;height:80px;flex:none}.ring svg{width:100%;height:100%}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.hl{font-size:13px;opacity:.88}.hbig{font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-.5px}.hbig small{font-size:15px;font-weight:500;opacity:.85}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.tile{background:var(--card);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.th2{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}
+.ic{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}.ic svg{width:15px;height:15px;fill:currentColor}
+.tv{font-size:28px;line-height:1.1;font-weight:700;margin-top:8px}.tv small{font-size:14px;color:var(--mut);font-weight:500}
+.ts{font-size:12px;color:var(--mut);margin-bottom:8px}
+.track{height:7px;border-radius:4px;background:#2a2a2d;overflow:hidden}.track i{display:block;height:100%;border-radius:4px}
+.wb{display:flex;gap:6px;margin-top:12px}.wb button{flex:1;padding:8px 0;border-radius:12px;border:0;background:var(--card2);color:var(--text);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:6px}
+.cell{grid-column:span 2;background:var(--card);border-radius:20px;padding:12px 6px;text-align:center}
 .cell:nth-child(n+4){grid-column:span 3}
 .cell b{display:block;font-size:17px;font-weight:600}.cell span{font-size:11px;color:var(--mut)}
 .wbtns{display:flex;gap:8px;padding:2px 0 12px}
-.wbtns button{flex:1;padding:10px 0;border-radius:10px;border:0;background:var(--line);color:var(--text)}
+.wbtns button{flex:1;padding:10px 0;border-radius:12px;border:0;background:var(--card2);color:var(--text)}
 .mut{color:var(--mut)}.sm{font-size:13px}.center{text-align:center;margin-top:30px}
-.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
+.row{display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
 .item:last-child{border-bottom:0}.end{display:flex;align-items:center;gap:10px;white-space:nowrap;color:var(--mut)}
 .x{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 8px}.x.ask{color:var(--red);font-weight:600}
 button{font:inherit;cursor:pointer}
-.fab{position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:#000;font-size:32px;line-height:1;box-shadow:0 4px 18px rgba(0,0,0,.6);z-index:5}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,18,20,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
-.tab{flex:1;padding:9px 0 7px;border:0;background:none;color:var(--mut);font-size:11px}
+.fab{position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--teal);color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 22px rgba(61,189,171,.35);z-index:5}
+.tabs{position:fixed;left:14px;right:14px;max-width:440px;margin:0 auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:rgba(28,28,30,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #2c2c2f;border-radius:34px;padding:6px;z-index:6;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+.tab{flex:1;padding:8px 0 6px;border:0;border-radius:28px;background:none;color:var(--mut);font-size:10.5px}
 .tab svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tab.on{color:#fff}
-.tab.mid{background:rgba(255,255,255,.08);border-radius:14px;margin:4px 4px;padding:5px 0 3px}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.panel{background:#000;width:100%;max-width:600px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(24px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0}
+.tab.on{color:var(--teal)}
+.tab.mid{background:rgba(255,255,255,.06)}.tab.mid.on{background:rgba(61,189,171,.14)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.panel{background:#121214;width:100%;max-width:600px;max-height:92%;overflow-y:auto;border-radius:28px 28px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0}
 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.hd button{background:none;border:0;color:var(--blue);font-size:16px;padding:6px}.hd .pri{font-weight:700}
-label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.hd button{background:none;border:0;color:var(--teal);font-size:16px;padding:6px}.hd .pri{font-weight:700}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 label:last-child{border-bottom:0}
 input,select,textarea{font:inherit;color:var(--text);background:transparent;border:0;outline:0;text-align:right;max-width:55%}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
-input.full,textarea{width:100%;max-width:100%;text-align:left;background:var(--card);border-radius:10px;padding:11px;margin:6px 0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--teal)}
+input[type=search]{-webkit-appearance:none}
+input.full,textarea{width:100%;max-width:100%;text-align:left;background:var(--card);border-radius:16px;padding:13px 14px;margin:6px 0}
 textarea{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
-.pick{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.pick:last-child{border-bottom:0}.pick.on{color:#fff;font-weight:600}
+.pick{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}.pick:last-child{border-bottom:0}.pick.on{color:var(--teal);font-weight:600}
+.pick .l{display:flex;align-items:center;gap:10px}
 .sub{font-size:11px;color:var(--mut);padding:10px 0 2px;text-transform:uppercase;letter-spacing:.05em}
 .list{max-height:260px;overflow-y:auto;margin:4px 0 10px}
-.btn{width:100%;padding:12px;border-radius:12px;border:0;background:var(--card);color:var(--text);margin-top:8px}.btn.del{color:var(--red)}
+.btn{width:100%;padding:13px;border-radius:16px;border:0;background:var(--card2);color:var(--text);margin-top:8px}.btn.del{color:var(--red)}
 .note{font-size:13px;color:var(--mut);margin:8px 6px}
-.seg{display:flex;background:var(--card);border-radius:10px;padding:3px;margin-bottom:12px}
-.seg button{flex:1;padding:7px 0;border:0;border-radius:8px;background:none;color:var(--mut)}.seg button.on{background:var(--line);color:#fff}
+.seg{display:flex;background:var(--card);border-radius:18px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;padding:8px 0;border:0;border-radius:14px;background:none;color:var(--mut)}.seg button.on{background:var(--teal);color:#fff}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;white-space:nowrap}
+.chip{padding:8px 15px;border-radius:22px;border:1px solid #38383c;background:none;color:var(--mut);font-size:14px;flex:none}.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.avgb{margin:2px 4px 12px}.hl3{font-size:14px;color:var(--mut)}.hbig3{font-size:42px;line-height:1.1;font-weight:700;letter-spacing:-.5px}.hbig3 small{font-size:16px;color:var(--mut);font-weight:500}
 .nin{flex:1;max-width:100%!important;text-align:left!important;padding:12px 0}
-.chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:#000;line-height:1}
-.chk.on{background:var(--acc);border-color:var(--acc)}
+.chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;line-height:1}
+.chk.on{background:var(--teal);border-color:var(--teal)}
 .ntx{flex:1;word-break:break-word}.ntx.dn{color:var(--mut);text-decoration:line-through}
-.th{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--line)}
+.th{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none;background:var(--card2)}
 .th.s{width:30px;height:30px;border-radius:8px}
-.fmain{flex:1;min-width:0}.pick .l{display:flex;align-items:center;gap:10px}
-input[type=search]{-webkit-appearance:none}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);background:#3a3a3c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:90%;text-align:center}
+.fmain{flex:1;min-width:0}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);background:#3a3a3c;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;z-index:30;display:none;max-width:90%;text-align:center}
 #scan{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover}
 .sc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(0,0,0,.7)}
-.sc-top button{background:none;border:0;color:var(--blue);font-size:16px;padding:6px}.sc-top span{color:#fff;font-size:14px;text-align:right}
-.sc-frame{position:absolute;left:10%;right:10%;top:36%;height:22%;border:2px solid rgba(255,255,255,.75);border-radius:14px;pointer-events:none}
+.sc-top button{background:none;border:0;color:var(--teal);font-size:16px;padding:6px}.sc-top span{color:#fff;font-size:14px;text-align:right}
+.sc-frame{position:absolute;left:10%;right:10%;top:36%;height:22%;border:2px solid rgba(255,255,255,.75);border-radius:18px;pointer-events:none}
 .sc-bot{display:flex;gap:8px;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(0,0,0,.7)}
-.sc-bot input{flex:1;max-width:100%;text-align:left;background:var(--card);border-radius:10px;padding:11px}
-.sc-bot button{padding:0 18px;border:0;border-radius:10px;background:var(--acc);color:#000;font-weight:600}
-.chip{padding:7px 13px;border-radius:20px;border:0;background:var(--card);color:var(--mut);font-size:14px;flex:none}.chip.on{background:var(--acc);color:#000}
+.sc-bot input{flex:1;max-width:100%;text-align:left;background:var(--card);border-radius:14px;padding:12px}
+.sc-bot button{padding:0 18px;border:0;border-radius:14px;background:var(--teal);color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -124,17 +145,25 @@ function shift(n){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);day
 function bar(n,v,g,u,c,warn){return `<div class="bar"><div class="row"><span>${n}</span><span class="mut">${r0(v)} / ${r0(g)} ${u}</span></div><div class="track"><i style="width:${Math.min(100,g?v/g*100:0)}%;background:${warn&&v>g?'var(--red)':c}"></i></div></div>`}
 
 /* ---------- Heute ---------- */
+const ICO={bolt:'<svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg>',drop:'<svg viewBox="0 0 24 24"><path d="M12 3c3.2 4.2 6 7 6 11a6 6 0 0 1-12 0c0-4 2.8-6.8 6-11z"/></svg>'};
+const L=(v,d)=>v.toLocaleString('de-DE',{maximumFractionDigits:d==null?2:d});
+function dateStrip(){
+  const base=new Date(day+'T12:00:00');let h='<div class="strip">';
+  for(let i=-3;i<=3;i++){const x=new Date(base);x.setDate(base.getDate()+i);
+    h+=`<button class="dp ${i===0?'sel':''}" onclick="day='${iso(x)}';render()"><small>${x.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</small><b>${x.getDate()}</b></button>`}
+  return h+'</div>';
+}
 function viewToday(){
   const es=S.entries.filter(e=>e.date===day),t=k=>es.reduce((a,e)=>a+(e[k]||0),0),G=S.goals,w=S.water[day]||0;
-  const d=new Date(day+'T12:00:00');
-  let h=`<div class="nav"><button onclick="shift(-1)">‹</button><h1>${dayLabel(d)}</h1><button onclick="shift(1)">›</button></div>`;
-  h+=backupBanner();
-  h+=`<div class="card">${bar('Kalorien',t('kcal'),G.kcal,'kcal','var(--acc)',1)}${bar('Eiweiß',t('p'),G.p,'g','var(--blue)')}</div>`;
+  const kc=t('kcal'),pct=G.kcal?Math.min(100,Math.round(kc/G.kcal*100)):0,pw=G.w?Math.min(100,w/G.w*100):0,pp=G.p?Math.min(100,t('p')/G.p*100):0;
+  let h=`<h1 class="big">${dayLabel(new Date(day+'T12:00:00'))}</h1>`+dateStrip()+backupBanner();
+  h+=`<div class="hero"><div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3"/>${pct>0?`<circle cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 18 18)"/>`:''}</svg><b>${pct}%</b></div><div><div class="hl">Kalorien</div><div class="hbig">${r0(kc)}<small> kcal</small></div><div class="hl">${kc>G.kcal?r0(kc-G.kcal)+' kcal über dem Ziel':'Noch '+r0(G.kcal-kc)+' kcal bis '+r0(G.kcal)}</div></div></div>`;
+  h+=`<div class="tiles"><div class="tile"><div class="th2"><span>Eiweiß</span><span class="ic" style="background:rgba(217,242,74,.15);color:var(--lime)">${ICO.bolt}</span></div><div class="tv">${r0(t('p'))}<small> g</small></div><div class="ts">von ${r0(G.p)} g</div><div class="track"><i style="width:${pp}%;background:var(--lime)"></i></div></div>
+  <div class="tile"><div class="th2"><span>Wasser</span><span class="ic" style="background:rgba(61,189,171,.18);color:var(--teal)">${ICO.drop}</span></div><div class="tv">${L(w/1000)}<small> L</small></div><div class="ts">von ${L(G.w/1000)} L</div><div class="track"><i style="width:${pw}%;background:var(--teal)"></i></div><div class="wb"><button onclick="addWater(-250)">−</button><button onclick="addWater(250)">+250</button><button onclick="addWater(500)">+500</button></div></div></div>`;
   h+='<div class="grid">'+[['c','Kohlenhydrate'],['f','Fett'],['su','Zucker'],['fi','Ballaststoffe'],['sa','Salz']].map(([k,n])=>`<div class="cell"><b>${fmt(k,t(k))} g</b><span>${n}</span></div>`).join('')+'</div>';
-  h+=`<div class="card">${bar('Wasser',w,G.w,'ml','var(--water)')}<div class="wbtns"><button onclick="addWater(-250)">−250</button><button onclick="addWater(250)">+250 ml</button><button onclick="addWater(500)">+500 ml</button></div></div>`;
   MEALS.forEach(m=>{
     const l=es.filter(e=>e.meal===m);if(!l.length)return;
-    h+=`<h2>${m} · ${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</h2><div class="card">`+l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join('')+'</div>';
+    h+=`<h2><span>${m}</span><em>${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</em></h2><div class="card">`+l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join('')+'</div>';
   });
   if(!es.length)h+='<p class="mut center">Noch keine Mahlzeiten für diesen Tag.</p>';
   return h+'<button class="fab" onclick="openAdd()">+</button>';
@@ -166,21 +195,24 @@ function viewHist(){
   }
   const goal=({kcal:S.goals.kcal,p:S.goals.p,w:S.goals.w})[M]||0;
   const vals=days.map(d=>(T[d]&&T[d][M])||0);
-  const W=340,H=170,pt=10,pb=22,ch=H-pt-pb,mx=Math.max(goal,...vals,1)*1.1,bw=W/days.length;
-  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><line x1="0" x2="${W}" y1="${H-pb}" y2="${H-pb}" style="stroke:var(--line)"/>`;
-  days.forEach((d,i)=>{const v=vals[i],hh=v/mx*ch,x=i*bw;
-    if(v>0)svg+=`<rect x="${x+bw*.18}" y="${H-pb-hh}" width="${bw*.64}" height="${hh}" rx="3" style="fill:${M==='kcal'&&goal&&v>goal?'var(--red)':'var(--acc)'}"/>`;
+  const W=340,H=190,pt=8,pb=22,ch=H-pt-pb,mx=Math.max(goal,...vals,1)*1.08,bw=W/days.length,bwid=Math.min(14,bw*.5);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
+  days.forEach((d,i)=>{const v=vals[i],hh=Math.max(v/mx*ch,bwid),x=i*bw+bw/2-bwid/2;
+    svg+=`<rect x="${x}" y="${pt}" width="${bwid}" height="${ch}" rx="${bwid/2}" style="fill:#262629"/>`;
+    if(v>0)svg+=`<rect x="${x}" y="${H-pb-hh}" width="${bwid}" height="${hh}" rx="${bwid/2}" style="fill:${M==='kcal'&&goal&&v>goal?'var(--red)':d===day?'var(--teal)':'var(--lime)'}"/>`;
     const lb=hv.mode==='week'?['Mo','Di','Mi','Do','Fr','Sa','So'][i]:((i+1)%5===0||i===0?i+1:'');
-    svg+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" style="fill:var(--mut);font-size:10px">${lb}</text><rect x="${x}" y="0" width="${bw}" height="${H}" style="fill:transparent" onclick="day='${d}';go('today')"/>`});
+    svg+=`<text x="${i*bw+bw/2}" y="${H-6}" text-anchor="middle" style="fill:var(--mut);font-size:10px">${lb}</text><rect x="${i*bw}" y="0" width="${bw}" height="${H}" style="fill:transparent" onclick="day='${d}';go('today')"/>`});
   if(goal){const y=H-pb-goal/mx*ch;svg+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke-dasharray="4 4" pointer-events="none" style="stroke:var(--mut)"/>`}
   svg+='</svg>';
+  const dsM=days.filter(d=>T[d]&&(M==='w'?T[d].w>0:T[d].n>0)),avgM=dsM.length?dsM.reduce((a,d)=>a+T[d][M],0)/dsM.length:0,mm=NUT.find(n=>n[0]===M);
   const rows=NUT.map(([k,n,u])=>{
     const ds=days.filter(d=>T[d]&&(k==='w'?T[d].w>0:T[d].n>0)),sum=ds.reduce((a,d)=>a+T[d][k],0);
     return `<div class="item sm"><b>${n}</b><div class="end"><span>Ø ${ds.length?fmt(k,sum/ds.length):'–'}</span><span>Σ ${fmt(k,sum)} ${u}</span></div></div>`}).join('');
   const nd=days.filter(d=>T[d]&&T[d].n>0).length;
-  return `<div class="nav"><button onclick="hnav(-1)">‹</button><h1>${label}</h1><button onclick="hnav(1)">›</button></div>
+  return `<h1 class="big">Verlauf</h1><div class="nav"><button onclick="hnav(-1)">‹</button><h1>${label}</h1><button onclick="hnav(1)">›</button></div>
   <div class="seg"><button class="${hv.mode==='week'?'on':''}" onclick="hv.mode='week';hv.off=0;render()">Woche</button><button class="${hv.mode==='month'?'on':''}" onclick="hv.mode='month';hv.off=0;render()">Monat</button></div>
   <div class="chips">${NUT.map(([k,n])=>`<button class="chip ${k===M?'on':''}" onclick="hv.m='${k}';render()">${n}</button>`).join('')}</div>
+  <div class="avgb"><div class="hl3">${mm[1]} · Ø pro Tag</div><div class="hbig3">${dsM.length?fmt(M,avgM):'–'}<small> ${mm[2]}</small></div></div>
   <div class="card" style="padding:12px 10px 6px">${svg}</div>
   <p class="note" style="margin-top:-4px">${goal?'Gestrichelte Linie: dein Ziel. ':''}Tippe auf einen Balken, um den Tag zu öffnen.</p>
   <h2>Auswertung · ${nd} erfasste Tage</h2><div class="card">${rows}</div><p class="note">Ø = Durchschnitt pro erfasstem Tag, Σ = Summe im Zeitraum.</p>`;
@@ -196,7 +228,7 @@ function foodsListHtml(){
   return '<div class="card">'+fs.map(f=>`<div class="item" onclick="openFood('${f.id}')">${f.img?`<img class="th" src="${f.img}" alt="">`:ai?'<div class="th"></div>':''}<div class="fmain"><b>${f.fav?'★ ':''}${esc(f.name)}</b><div class="mut sm">E ${f1(f.p)} · K ${f1(f.c)} · F ${f1(f.f)} (pro 100 g)</div></div><div class="end">${r0(f.kcal)} kcal</div></div>`).join('')+'</div>';
 }
 function viewFoods(){
-  let h='<div class="nav"><h1>Lebensmittel</h1></div>';
+  let h='<h1 class="big">Lebensmittel</h1>';
   const fab='<button class="fab" onclick="openFood()">+</button>';
   if(!S.foods.length)return h+'<p class="mut center">Noch keine Lebensmittel.<br>Tippe auf +, um eines anzulegen.</p>'+fab;
   return h+`<input class="full" type="search" placeholder="Suchen…" value="${esc(fq)}" oninput="fq=this.value;$('#flist').innerHTML=foodsListHtml()"><div id="flist">${foodsListHtml()}</div>`+fab;
@@ -206,7 +238,7 @@ function viewFoods(){
 function viewNotes(){
   const open=S.notes.filter(n=>!n.done),done=S.notes.filter(n=>n.done);
   const it=n=>`<div class="item"><div class="chk ${n.done?'on':''}" onclick="toggleNote('${n.id}')">${n.done?'✓':''}</div><div class="ntx ${n.done?'dn':''}" onclick="toggleNote('${n.id}')">${esc(n.text)}</div><button class="x ${pend===n.id?'ask':''}" onclick="delNote('${n.id}')">${pend===n.id?'Löschen?':'✕'}</button></div>`;
-  let h=`<div class="nav"><h1>Notizen</h1></div><div class="card" style="display:flex;align-items:center;gap:8px"><input id="ni" class="nin" placeholder="Neuer Punkt…" enterkeyhint="done" onkeydown="if(event.key==='Enter')addNote()"><button class="x" style="font-size:24px;color:var(--text)" onclick="addNote()">+</button></div>`;
+  let h=`<h1 class="big">Notizen</h1><div class="card" style="display:flex;align-items:center;gap:8px"><input id="ni" class="nin" placeholder="Neuer Punkt…" enterkeyhint="done" onkeydown="if(event.key==='Enter')addNote()"><button class="x" style="font-size:24px;color:var(--text)" onclick="addNote()">+</button></div>`;
   if(open.length)h+='<div class="card">'+open.map(it).join('')+'</div>';
   if(done.length)h+=`<h2>Erledigt</h2><div class="card">${done.map(it).join('')}</div><button class="btn" style="background:var(--card);${pend==='clr'?'color:var(--red)':''}" onclick="clearDone()">${pend==='clr'?'Wirklich alle erledigten löschen?':'Erledigte löschen'}</button>`;
   if(!S.notes.length)h+='<p class="mut center">Noch keine Notizen.<br>Zum Beispiel eine Einkaufsliste.</p>';
@@ -220,7 +252,7 @@ function clearDone(){if(pend==='clr'){S.notes=S.notes.filter(n=>!n.done);pend=nu
 /* ---------- Ziele ---------- */
 function viewGoals(){
   const g=S.goals,fld=(n,k,u)=>`<label>${n} (${u})<input inputmode="decimal" value="${g[k]}" onchange="S.goals.${k}=num(this.value);save()"></label>`;
-  return `<div class="nav"><h1>Ziele</h1></div><div class="card">${fld('Kalorien','kcal','kcal')}${fld('Eiweiß','p','g')}${fld('Wasser','w','ml')}</div>
+  return `<h1 class="big">Ziele</h1><div class="card">${fld('Kalorien','kcal','kcal')}${fld('Eiweiß','p','g')}${fld('Wasser','w','ml')}</div>
   <p class="note">Für Kohlenhydrate, Fett, Zucker, Ballaststoffe und Salz gibt es bewusst kein Ziel, sie werden nur gezählt.</p>
   <h2>Backup</h2><p class="note" id="bkinfo" style="margin-top:0">${bkText()}</p><div class="card" style="padding:10px 14px"><textarea id="bk" class="full">${esc(bkJson())}</textarea>
   <button class="btn" style="background:var(--line)" onclick="copyBk()">Text kopieren (Sicherung)</button>
