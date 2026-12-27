@@ -99,15 +99,35 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
 .th{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none;background:var(--card2)}
 .th.s{width:30px;height:30px;border-radius:8px}
 .fmain{flex:1;min-width:0}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);background:#3a3a3c;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;z-index:30;display:none;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-14px);opacity:0;visibility:hidden;transition:opacity .25s ease,transform .25s ease,visibility .25s;background:#3a3a3c;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;z-index:30;max-width:90%;text-align:center;pointer-events:none}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #scan{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover}
 .sc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(0,0,0,.7)}
 .sc-top button{background:none;border:0;color:var(--teal);font-size:16px;padding:6px}.sc-top span{color:#fff;font-size:14px;text-align:right}
-.sc-frame{position:absolute;left:10%;right:10%;top:36%;height:22%;border:2px solid rgba(255,255,255,.75);border-radius:18px;pointer-events:none}
+.sc-frame{position:absolute;left:50%;top:46%;width:48%;height:38%;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.75);border-radius:18px;pointer-events:none;animation:pulse 1.8s ease-in-out infinite;transition:border-color .15s,box-shadow .15s}
+.sc-frame.hit{animation:none;border-color:var(--teal);box-shadow:0 0 0 5px rgba(61,189,171,.35)}
 .sc-bot{display:flex;gap:8px;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(0,0,0,.7)}
 .sc-bot input{flex:1;max-width:100%;text-align:left;background:var(--card);border-radius:14px;padding:12px}
 .sc-bot button{padding:0 18px;border:0;border-radius:14px;background:var(--teal);color:#fff;font-weight:600}
+/* ---------- Animationen (dezent) ---------- */
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes dimIn{from{color:var(--text)}to{color:var(--mut)}}
+@keyframes pulse{0%,100%{border-color:rgba(255,255,255,.8)}50%{border-color:rgba(255,255,255,.3)}}
+#app.enter>*:not(.fab){animation:enter .25s ease}
+.sheet,#scan{animation:fade .2s ease}
+.panel{animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
+.up{transform-box:fill-box;transform-origin:50% 100%;animation:grow .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*22ms)}
+.chk.pop{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}.ntx.pop{animation:dimIn .3s ease}
+button,.item[onclick],.pick,.fold,.chk,.dp,.tab,.fab{transition:transform .12s ease}
+button:active,.dp:active,.tab:active{transform:scale(.95)}
+.item[onclick]:active,.pick:active,.fold:active{transform:scale(.985)}
+.fab:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -126,7 +146,7 @@ textarea{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
 const KEY='nt-v1',MEALS=['Frühstück','Mittagessen','Abendessen','Snacks'];
 const NUT=[['kcal','Kalorien','kcal'],['p','Eiweiß','g'],['c','Kohlenhydrate','g'],['f','Fett','g'],['su','Zucker','g'],['fi','Ballaststoffe','g'],['sa','Salz','g'],['w','Wasser','ml']];
 let S;
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4000)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Speichern fehlgeschlagen – der Speicher ist voll. Entferne Fotos oder sichere ein Backup.');return false}};
 const bkJson=()=>JSON.stringify(S,(k,v)=>k==='img'?undefined:v);
 function norm(o){o=o||{};S=Object.assign({foods:[],entries:[],water:{},notes:[]},o);S.goals=Object.assign({kcal:2000,p:120,w:2000},o.goals||{});S.created=o.created||Date.now()}
@@ -139,11 +159,11 @@ const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const r0=Math.round, f1=v=>(Math.round(v*10)/10).toLocaleString('de-DE');
 const fmt=(k,v)=>k==='sa'?f1(v):String(r0(v));
-let fold={};
-function toggleFold(k){fold[k]=!fold[k];render()}
+let fold={},foldAnim=null,popId=null,prevW={};
+function toggleFold(k){fold[k]=!fold[k];foldAnim=fold[k]?k:null;render();foldAnim=null}
 let tab='today',day=iso(new Date()),pend=null,A={},hv={mode:'week',off:0,m:'kcal'};
 
-function go(t){tab=t;pend=null;render()}
+function go(t){tab=t;pend=null;prevW={};render();const a=$('#app');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}
 function dayLabel(d){
   const rel=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};
   return day===rel(0)?'Heute':day===rel(-1)?'Gestern':day===rel(1)?'Morgen':d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}
@@ -163,13 +183,13 @@ function viewToday(){
   const es=S.entries.filter(e=>e.date===day),t=k=>es.reduce((a,e)=>a+(e[k]||0),0),G=S.goals,w=S.water[day]||0;
   const kc=t('kcal'),pct=G.kcal?Math.min(100,Math.round(kc/G.kcal*100)):0,pw=G.w?Math.min(100,w/G.w*100):0,pp=G.p?Math.min(100,t('p')/G.p*100):0;
   let h=`<h1 class="big">${dayLabel(new Date(day+'T12:00:00'))}</h1>`+dateStrip()+backupBanner();
-  h+=`<div class="hero"><div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3"/>${pct>0?`<circle cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 18 18)"/>`:''}</svg><b>${pct}%</b></div><div><div class="hl">Kalorien</div><div class="hbig">${r0(kc)}<small> kcal</small></div><div class="hl">${kc>G.kcal?r0(kc-G.kcal)+' kcal über dem Ziel':'Noch '+r0(G.kcal-kc)+' kcal bis '+r0(G.kcal)}</div></div></div>`;
-  h+=`<div class="tiles"><div class="tile"><div class="th2"><span>Eiweiß</span><span class="ic" style="background:rgba(217,242,74,.15);color:var(--lime)">${ICO.bolt}</span></div><div class="tv">${r0(t('p'))}<small> g</small></div><div class="ts">von ${r0(G.p)} g</div><div class="track"><i style="width:${pp}%;background:var(--lime)"></i></div></div>
-  <div class="tile"><div class="th2"><span>Wasser</span><span class="ic" style="background:rgba(61,189,171,.18);color:var(--teal)">${ICO.drop}</span></div><div class="tv">${L(w/1000)}<small> L</small></div><div class="ts">von ${L(G.w/1000)} L</div><div class="track"><i style="width:${pw}%;background:var(--teal)"></i></div><div class="wb"><button onclick="addWater(-250)">−</button><button onclick="addWater(250)">+250</button><button onclick="addWater(500)">+500</button></div></div></div>`;
+  h+=`<div class="hero"><div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3"/>${pct>0?`<circle cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" data-k="ring:${day}" data-w="${pct}" transform="rotate(-90 18 18)"/>`:''}</svg><b>${pct}%</b></div><div><div class="hl">Kalorien</div><div class="hbig">${r0(kc)}<small> kcal</small></div><div class="hl">${kc>G.kcal?r0(kc-G.kcal)+' kcal über dem Ziel':'Noch '+r0(G.kcal-kc)+' kcal bis '+r0(G.kcal)}</div></div></div>`;
+  h+=`<div class="tiles"><div class="tile"><div class="th2"><span>Eiweiß</span><span class="ic" style="background:rgba(217,242,74,.15);color:var(--lime)">${ICO.bolt}</span></div><div class="tv">${r0(t('p'))}<small> g</small></div><div class="ts">von ${r0(G.p)} g</div><div class="track"><i data-k="p:${day}" data-w="${pp}" style="width:${pp}%;background:var(--lime)"></i></div></div>
+  <div class="tile"><div class="th2"><span>Wasser</span><span class="ic" style="background:rgba(61,189,171,.18);color:var(--teal)">${ICO.drop}</span></div><div class="tv">${L(w/1000)}<small> L</small></div><div class="ts">von ${L(G.w/1000)} L</div><div class="track"><i data-k="w:${day}" data-w="${pw}" style="width:${pw}%;background:var(--teal)"></i></div><div class="wb"><button onclick="addWater(-250)">−</button><button onclick="addWater(250)">+250</button><button onclick="addWater(500)">+500</button></div></div></div>`;
   h+='<div class="grid">'+[['c','Kohlenhydrate'],['f','Fett'],['su','Zucker'],['fi','Ballaststoffe'],['sa','Salz']].map(([k,n])=>`<div class="cell"><b>${fmt(k,t(k))} g</b><span>${n}</span></div>`).join('')+'</div>';
   MEALS.forEach(m=>{
     const l=es.filter(e=>e.meal===m);if(!l.length)return;const op=fold['m:'+m];
-    h+=`<div class="card"><div class="fold ${op?'open':''}" onclick="toggleFold('m:${m}')"><span>${m}</span><span class="fr"><em>${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</em><i class="chev ${op?'o':''}">›</i></span></div>`+(op?l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join(''):'')+'</div>';
+    h+=`<div class="card"><div class="fold ${op?'open':''}" onclick="toggleFold('m:${m}')"><span>${m}</span><span class="fr"><em>${r0(l.reduce((a,e)=>a+e.kcal,0))} kcal</em><i class="chev ${op?'o':''}">›</i></span></div>`+(op?`<div class="fbody ${foldAnim==='m:'+m?'anim':''}">`+l.map(e=>`<div class="item" onclick="openEdit('${e.id}')"><div><b>${esc(e.name)}</b><div class="mut sm">${e.g?r0(e.g)+' g · ':''}E ${r0(e.p)} · K ${r0(e.c)} · F ${r0(e.f)}</div></div><div class="end">${r0(e.kcal)} kcal<button class="x ${pend===e.id?'ask':''}" onclick="event.stopPropagation();delEntry('${e.id}')">${pend===e.id?'Löschen?':'✕'}</button></div></div>`).join('')+'</div>':'')+'</div>';
   });
   if(!es.length)h+='<p class="mut center">Noch keine Mahlzeiten für diesen Tag.</p>';
   return h+'<button class="fab" onclick="openAdd()">+</button>';
@@ -205,7 +225,7 @@ function viewHist(){
   let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
   days.forEach((d,i)=>{const v=vals[i],hh=Math.max(v/mx*ch,bwid),x=i*bw+bw/2-bwid/2;
     svg+=`<rect x="${x}" y="${pt}" width="${bwid}" height="${ch}" rx="${bwid/2}" style="fill:#262629"/>`;
-    if(v>0)svg+=`<rect x="${x}" y="${H-pb-hh}" width="${bwid}" height="${hh}" rx="${bwid/2}" style="fill:${M==='kcal'&&goal&&v>goal?'var(--red)':d===day?'var(--teal)':'var(--lime)'}"/>`;
+    if(v>0)svg+=`<rect class="up" x="${x}" y="${H-pb-hh}" width="${bwid}" height="${hh}" rx="${bwid/2}" style="--i:${i};fill:${M==='kcal'&&goal&&v>goal?'var(--red)':d===day?'var(--teal)':'var(--lime)'}"/>`;
     const lb=hv.mode==='week'?['Mo','Di','Mi','Do','Fr','Sa','So'][i]:((i+1)%5===0||i===0?i+1:'');
     svg+=`<text x="${i*bw+bw/2}" y="${H-6}" text-anchor="middle" style="fill:var(--mut);font-size:10px">${lb}</text><rect x="${i*bw}" y="0" width="${bw}" height="${H}" style="fill:transparent" onclick="day='${d}';go('today')"/>`});
   if(goal){const y=H-pb-goal/mx*ch;svg+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke-dasharray="4 4" pointer-events="none" style="stroke:var(--mut)"/>`}
@@ -243,17 +263,17 @@ function viewFoods(){
 /* ---------- Notizen ---------- */
 function viewNotes(){
   const main=S.notes.filter(n=>n.l!=='e'),shop=S.notes.filter(n=>n.l==='e'),open=main.filter(n=>!n.done),done=main.filter(n=>n.done);
-  const it=n=>`<div class="item"><div class="chk ${n.done?'on':''}" onclick="toggleNote('${n.id}')">${n.done?'✓':''}</div><div class="ntx ${n.done?'dn':''}" onclick="toggleNote('${n.id}')">${esc(n.text)}</div><button class="x ${pend===n.id?'ask':''}" onclick="delNote('${n.id}')">${pend===n.id?'Löschen?':'✕'}</button></div>`;
+  const it=n=>`<div class="item"><div class="chk ${n.done?'on':''} ${popId===n.id?'pop':''}" onclick="toggleNote('${n.id}')">${n.done?'✓':''}</div><div class="ntx ${n.done?'dn':''} ${popId===n.id?'pop':''}" onclick="toggleNote('${n.id}')">${esc(n.text)}</div><button class="x ${pend===n.id?'ask':''}" onclick="delNote('${n.id}')">${pend===n.id?'Löschen?':'✕'}</button></div>`;
   let h=`<h1 class="big">Notizen</h1><div class="card" style="display:flex;align-items:center;gap:8px"><input id="ni" class="nin" placeholder="Neuer Punkt…" enterkeyhint="done" onkeydown="if(event.key==='Enter')addNote()"><button class="x" style="font-size:24px;color:var(--text)" onclick="addNote()">+</button></div>`;
   if(open.length)h+='<div class="card">'+open.map(it).join('')+'</div>';
   const so=shop.filter(n=>!n.done),sd=shop.filter(n=>n.done),sop=fold.shop;
-  h+=`<div class="card"><div class="fold ${sop?'open':''}" onclick="toggleFold('shop')"><span>Einkauf</span><span class="fr"><em>${so.length?so.length+' offen':''}</em><i class="chev ${sop?'o':''}">›</i></span></div>`+(sop?`<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)"><input id="si" class="nin" placeholder="Zum Einkauf hinzufügen…" enterkeyhint="done" onkeydown="if(event.key==='Enter')addNote('e')"><button class="x" style="font-size:24px;color:var(--text)" onclick="addNote('e')">+</button></div>`+so.concat(sd).map(it).join('')+(sd.length?`<button class="btn" style="background:var(--card2);margin:10px 0 12px;${pend==='clrs'?'color:var(--red)':''}" onclick="clearShop()">${pend==='clrs'?'Wirklich alle löschen?':'Abgehakte löschen'}</button>`:''):'')+'</div>';
-  if(done.length){const op=fold.done;h+=`<div class="card"><div class="fold ${op?'open':''}" onclick="toggleFold('done')"><span>Erledigt · ${done.length}</span><span class="fr"><i class="chev ${op?'o':''}">›</i></span></div>`+(op?done.map(it).join('')+`<button class="btn" style="background:var(--card2);margin:10px 0 12px;${pend==='clr'?'color:var(--red)':''}" onclick="clearDone()">${pend==='clr'?'Wirklich alle löschen?':'Erledigte löschen'}</button>`:'')+'</div>'}
+  h+=`<div class="card"><div class="fold ${sop?'open':''}" onclick="toggleFold('shop')"><span>Einkauf</span><span class="fr"><em>${so.length?so.length+' offen':''}</em><i class="chev ${sop?'o':''}">›</i></span></div>`+(sop?`<div class="fbody ${foldAnim==='shop'?'anim':''}"><div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)"><input id="si" class="nin" placeholder="Zum Einkauf hinzufügen…" enterkeyhint="done" onkeydown="if(event.key==='Enter')addNote('e')"><button class="x" style="font-size:24px;color:var(--text)" onclick="addNote('e')">+</button></div>`+so.concat(sd).map(it).join('')+(sd.length?`<button class="btn" style="background:var(--card2);margin:10px 0 12px;${pend==='clrs'?'color:var(--red)':''}" onclick="clearShop()">${pend==='clrs'?'Wirklich alle löschen?':'Abgehakte löschen'}</button>`:'')+'</div>':'')+'</div>';
+  if(done.length){const op=fold.done;h+=`<div class="card"><div class="fold ${op?'open':''}" onclick="toggleFold('done')"><span>Erledigt · ${done.length}</span><span class="fr"><i class="chev ${op?'o':''}">›</i></span></div>`+(op?`<div class="fbody ${foldAnim==='done'?'anim':''}">`+done.map(it).join('')+`<button class="btn" style="background:var(--card2);margin:10px 0 12px;${pend==='clr'?'color:var(--red)':''}" onclick="clearDone()">${pend==='clr'?'Wirklich alle löschen?':'Erledigte löschen'}</button></div>`:'')+'</div>'}
   if(!S.notes.length)h+='<p class="mut center">Noch keine Notizen.</p>';
   return h;
 }
 function addNote(l){const id=l==='e'?'#si':'#ni',t=$(id).value.trim();if(!t)return;S.notes.push(l==='e'?{id:uid(),text:t,done:false,l:'e'}:{id:uid(),text:t,done:false});save();render();$(id).focus()}
-function toggleNote(id){const n=S.notes.find(x=>x.id===id);if(n){n.done=!n.done;save();render()}}
+function toggleNote(id){const n=S.notes.find(x=>x.id===id);if(n){n.done=!n.done;popId=n.done?id:null;save();render();popId=null}}
 function delNote(id){if(pend===id){S.notes=S.notes.filter(x=>x.id!==id);pend=null;save()}else pend=id;render()}
 function clearDone(){if(pend==='clr'){S.notes=S.notes.filter(n=>!(n.done&&n.l!=='e'));pend=null;save()}else pend='clr';render()}
 function clearShop(){if(pend==='clrs'){S.notes=S.notes.filter(n=>!(n.done&&n.l==='e'));pend=null;save()}else pend='clrs';render()}
@@ -267,7 +287,7 @@ function viewGoals(){
   <button class="btn" style="margin:8px 0 6px" onclick="$('#bkf').click()">Aus Datei wiederherstellen</button>
   <input id="bkf" type="file" accept=".json,application/json" hidden onchange="restoreFile(this)">
   <div class="fold ${fold.bkt?'open':''}" style="font-size:14px;font-weight:500;color:var(--mut)" onclick="toggleFold('bkt')"><span>Als Text</span><i class="chev ${fold.bkt?'o':''}">›</i></div>
-  ${fold.bkt?`<textarea id="bk" class="full">${esc(bkJson())}</textarea><button class="btn" onclick="copyBk()">Text kopieren</button><button class="btn" style="margin-bottom:8px" onclick="restoreBk()">Aus Text wiederherstellen</button><div id="bkmsg" class="note">Der Text enthält keine Fotos.</div>`:''}</div>
+  ${fold.bkt?`<div class="fbody ${foldAnim==='bkt'?'anim':''}"><textarea id="bk" class="full">${esc(bkJson())}</textarea><button class="btn" onclick="copyBk()">Text kopieren</button><button class="btn" style="margin-bottom:8px" onclick="restoreBk()">Aus Text wiederherstellen</button><div id="bkmsg" class="note">Der Text enthält keine Fotos.</div></div>`:''}</div>
   <p class="note">Alle Daten bleiben auf deinem Gerät. Nur beim Scannen eines unbekannten Barcodes wird die Nummer an Open Food Facts gesendet.</p>`;
 }
 function bkText(){return S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'Noch kein Backup erstellt.'}
@@ -309,7 +329,7 @@ const validCode=c=>/^\d{8,14}$/.test(c);
 function loadZX(){return new Promise((res,rej)=>{if(window.ZXing)return res();const sc=document.createElement('script');sc.src='zxing.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)})}
 async function openScanner(cb){
   scanCb=cb;const o=$('#scan');o.hidden=false;
-  o.innerHTML='<div class="sc-top"><button onclick="closeScanner()">Abbrechen</button><span id="sct">Barcode in den Rahmen halten</span></div><video id="scv" playsinline muted autoplay></video><div class="sc-frame"></div><div class="sc-bot"><input id="scn" inputmode="numeric" placeholder="Oder Nummer eintippen"><button onclick="scanManual()">OK</button></div>';
+  o.innerHTML='<div class="sc-top"><button onclick="closeScanner()">Abbrechen</button><span id="sct">Barcode hochkant in den Rahmen halten</span></div><video id="scv" playsinline muted autoplay></video><div class="sc-frame"></div><div class="sc-bot"><input id="scn" inputmode="numeric" placeholder="Oder Nummer eintippen"><button onclick="scanManual()">OK</button></div>';
   try{
     await loadZX();
     const hints=new Map();
@@ -322,7 +342,7 @@ async function openScanner(cb){
 }
 function stopCam(){try{zx&&zx.reset()}catch(e){}zx=null;const v=$('#scv');if(v&&v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop())}}
 function closeScanner(){stopCam();const o=$('#scan');o.hidden=true;o.innerHTML='';scanCb=null}
-function finishScan(code){code=String(code).trim();if(!scanCb||!validCode(code))return;const cb=scanCb;closeScanner();haptic();cb(code)}
+function finishScan(code){code=String(code).trim();if(!scanCb||!validCode(code))return;const cb=scanCb;scanCb=null;haptic();const fr=$('.sc-frame');if(fr)fr.classList.add('hit');setTimeout(()=>{closeScanner();cb(code)},220)}
 function scanManual(){const c=($('#scn').value||'').replace(/\s/g,'');if(!validCode(c)){const t=$('#sct');t.textContent='Bitte 8 bis 14 Ziffern eingeben.';return}finishScan(c)}
 
 /* Open Food Facts: Es wird nur die Barcode-Nummer gesendet. Antworten gelten als nicht vertrauenswürdig:
@@ -513,6 +533,23 @@ function delFood(){const b=$('#dbtn');if(b.dataset.ask){S.foods=S.foods.filter(x
 function render(){
   $('#app').innerHTML=tab==='today'?viewToday():tab==='hist'?viewHist():tab==='foods'?viewFoods():tab==='notes'?viewNotes():viewGoals();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  animBars();
+  document.querySelectorAll('.fbody.anim').forEach(el=>{
+    const h=el.scrollHeight;el.style.overflow='hidden';el.style.maxHeight='0px';el.style.opacity='0';el.getBoundingClientRect();
+    el.style.transition='max-height .28s ease,opacity .28s ease';el.style.maxHeight=h+'px';el.style.opacity='1';
+    setTimeout(()=>{el.style.maxHeight='';el.style.overflow='';el.style.transition='';el.style.opacity=''},330);
+  });
+}
+/* Balken und Ring füllen sich vom letzten Stand (oder von 0 beim Öffnen/Tageswechsel) zum neuen Wert */
+function animBars(){
+  document.querySelectorAll('[data-k]').forEach(el=>{
+    const k=el.dataset.k,to=+el.dataset.w,from=prevW[k]!=null?prevW[k]:0,ring=el.tagName==='circle';
+    prevW[k]=to;if(from===to)return;
+    const set=v=>{if(ring)el.style.strokeDasharray=v+' 100';else el.style.width=v+'%'};
+    set(from);el.getBoundingClientRect();
+    el.style.transition=(ring?'stroke-dasharray':'width')+' .7s cubic-bezier(.2,.8,.2,1)';
+    set(to);
+  });
 }
 /* Haptik: Android per Vibration, iOS (ab 17.4) über einen unsichtbaren Schalter */
 const hx=document.createElement('label');hx.setAttribute('aria-hidden','true');hx.style.cssText='position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';hx.innerHTML='<input type="checkbox" switch>';document.body.appendChild(hx);
